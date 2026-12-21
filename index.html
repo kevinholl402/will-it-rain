@@ -48,8 +48,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-o
   <p id="sub">&nbsp;</p>
   <svg id="umbrella" viewBox="0 0 340 178" role="img" aria-label="Chance of rain in the next 6 hours"></svg>
   <div class="plans">
-    <div class="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.5 4 3 7l2 4 2.5-1V20h9V10l2.500 1 2-4-5.500-3a3.500 3.500 0 0 1-7 0Z"/></svg><h2>Washing</h2><p id="washing"></p></div>
-    <div class="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.500" cy="4" r="1.800" fill="currentColor"/><path d="M12.500 8.500 10.500 14l3.500 3 1 4.500M10.500 14 9 17.500 6 21M7 12l2-3 3.500-.500 2.500 3 3 .800"/></svg><h2>Walk</h2><p id="walk"></p></div>
+    <div class="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.5 4 3 7l2 4 2.5-1V20h9V10l2.500 1 2-4-5.500-3a3.500 3.500 0 0 1-7 0Z"/></svg><h2 id="washing-day">Washing</h2><p id="washing"></p></div>
+    <div class="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.500" cy="4" r="1.800" fill="currentColor"/><path d="M12.500 8.500 10.500 14l3.500 3 1 4.500M10.500 14 9 17.500 6 21M7 12l2-3 3.500-.500 2.500 3 3 .800"/></svg><h2 id="walk-day">Walk</h2><p id="walk"></p></div>
   </div>
   <section>
     <h2>Chance of rain today</h2>
@@ -81,6 +81,7 @@ const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86, isWet = c => c
 const lookOf = (c, day) => LOOKS[c >= 95 ? "storm" : isSnow(c) ? "snow" : isWet(c) ? "rain" : c >= 45 ? "fog" : c >= 3 ? (day ? "cloudyDay" : "cloudyNight") : day ? "clearDay" : "clearNight"];
 const wordOf = c => (c === 0 ? "Clear" : c === 1 ? "Mostly clear" : c === 2 ? "Partly cloudy" : c === 3 ? "Overcast" : c <= 48 ? "Fog" : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Thunderstorm");
 const format = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ZONE });
+const weekday = new Intl.DateTimeFormat("en-IE", { weekday: "long", timeZone: ZONE });
 const clock = ms => format.format(new Date(ms));
 
 async function fetchForecast() {
@@ -110,36 +111,46 @@ function read(w, now) {
   else if (first === 0) say = [what(cur.code) + " by", clock(cur.at + HOUR), cur.p + "% chance"];
   else if (first > 0) say = [what(list[first].code) + " at", clock(list[first].at), list[first].p + "% chance"];
   else if (top.p >= MAYBE) say = ["Maybe rain at", clock(top.at), top.p + "% chance"];
+  else if (list.some(h => isWet(h.code))) { const h = list.find(h => isWet(h.code)); say = ["Maybe " + what(h.code).toLowerCase() + " at", clock(h.at), h.p + "% chance"]; }
   else if (!late && w.hours.some(h => h.at >= today.at && h.at < cur.at && h.p >= LIKELY)) say = ["Dry until", "midnight", "Rain chance " + top.p + "%"];
   else say = ["No rain", late ? "tonight" : "today", "Rain chance " + top.p + "%"];
 
-  const rest = ahead.filter(h => h.at < midnight), dryAt = i => rest[i].p < MAYBE && !isWet(i === 0 ? code : rest[i].code);
-  const spells = [];
-  for (let i = 0; i < rest.length; i++) if (dryAt(i)) { const from = rest[i].at; while (i + 1 < rest.length && dryAt(i + 1)) i++; spells.push([from, rest[i].at + HOUR]); }
+  // What a day is good for, from a time on. hours: those of the day that are not over.
+  const plansOf = (day, hours, from0) => {
+    const codeOf = h => (h === cur ? code : h.code), dryAt = i => hours[i].p < MAYBE && !isWet(codeOf(hours[i])), spells = [];
+    for (let i = 0; i < hours.length; i++) if (dryAt(i)) { const from = hours[i].at; while (i + 1 < hours.length && dryAt(i + 1)) i++; spells.push([from, hours[i].at + HOUR]); }
 
-  // A walk: 1 dry hour between 7:00 and 21:00.
-  const early = today.at + 7 * HOUR, night = today.at + 21 * HOUR, awake = h => h.at >= early && h.at < night;
-  let walk = !rest.some(awake) ? "Too late" : rest.some((h, i) => awake(h) && h.p < LIKELY && !isWet(i === 0 ? code : h.code)) ? "Take a brolly" : "Not today";
-  for (const [a, b] of spells) {
-    const from = Math.max(a, early), to = Math.min(b, night);
-    if (to - from < HOUR) continue;
-    walk = from <= now ? (to === night ? "Any time" : "Until " + clock(to)) : to === night ? "From " + clock(from) : clock(from) + " to " + clock(to);
-    break;
-  }
-
-  // Washing: 2 dry hours that are still to come, between sunrise and sunset, both cut to a half hour inside the daylight.
-  const sunup = Math.ceil(today.rise / HALF) * HALF, close = Math.floor(today.set / HALF) * HALF, open = Math.max(now, sunup);
-  let washing = close - open < LINE ? "Too late" : "Not today";
-  for (const [a, b] of spells) {
-    const from = Math.max(open, a), to = Math.min(close, b);
-    // Dry now, with under 2 hours left: clothes that went out in time have to come in.
-    if (a <= now && to > now && to - now < LINE) {
-      const past = w.hours.filter(h => h.at < rest[0].at), k = past.map(h => h.p >= MAYBE || isWet(h.code)).lastIndexOf(true);
-      const since = Math.max(sunup, k < 0 ? today.at : past[k].at + HOUR);
-      if (to - since >= LINE) { washing = "Bring in by " + clock(to); break; }
+    // A walk: 1 dry hour between 7:00 and 21:00.
+    const early = day.at + 7 * HOUR, night = day.at + 21 * HOUR, awake = h => h.at >= early && h.at < night;
+    let walk = !hours.some(awake) ? "Too late" : hours.some(h => awake(h) && h.p < LIKELY && !isWet(codeOf(h))) ? "Take a brolly" : "Not today";
+    for (const [a, b] of spells) {
+      const from = Math.max(a, early), to = Math.min(b, night);
+      if (to - from < HOUR) continue;
+      walk = from <= Math.max(from0, early) ? (to === night ? "Any time" : "Until " + clock(to)) : to === night ? "From " + clock(from) : clock(from) + " to " + clock(to);
+      break;
     }
-    if (to - from >= LINE) { washing = from === now ? "Until " + clock(to) : clock(from) + " to " + clock(to); break; }
-  }
+
+    // Washing: 2 dry hours that are still to come, between sunrise and sunset, both cut to a half hour inside the daylight.
+    const sunup = Math.ceil(day.rise / HALF) * HALF, close = Math.floor(day.set / HALF) * HALF, open = Math.max(from0, sunup);
+    let washing = close - open < LINE ? "Too late" : "Not today";
+    for (const [a, b] of spells) {
+      const from = Math.max(open, a), to = Math.min(close, b);
+      // Dry now, with under 2 hours left: clothes that went out in time have to come in.
+      if (a <= from0 && to > from0 && to - from0 < LINE) {
+        const past = w.hours.filter(h => h.at < hours[0].at), k = past.map(h => h.p >= MAYBE || isWet(h.code)).lastIndexOf(true);
+        const since = Math.max(sunup, k < 0 ? day.at : past[k].at + HOUR);
+        if (to - since >= LINE) { washing = "Bring in by " + clock(to); break; }
+      }
+      if (to - from >= LINE) { washing = from === from0 ? "Until " + clock(to) : clock(from) + " to " + clock(to); break; }
+    }
+    return { walk, washing };
+  };
+  const plans = plansOf(today, ahead.filter(h => h.at < midnight), now);
+  // When it is too late today, the same for tomorrow.
+  const next = w.days.find(d => d.at > now), later = next ? w.hours.filter(h => h.at >= next.at && h.at < next.at + 24 * HOUR) : [];
+  const after = later.length > 21 ? plansOf(next, later, next.at) : null;
+  const orNext = key => (plans[key] === "Too late" && after ? { when: after[key].replace("Not today", "Too wet"), next: true } : { when: plans[key], next: false });
+  const washing = orNext("washing"), walk = orNext("walk");
   return { say, walk, washing, code, temp, day: now >= today.rise && now < today.set, next: ahead.slice(0, 6), hours: w.hours.filter(h => h.at >= today.at && h.at < midnight) };
 }
 
@@ -186,9 +197,9 @@ function paint() {
   $("say").textContent = say; $("big").textContent = big; $("sub").textContent = sub;
   $("sky").innerHTML = f ? skyIcon(f.code, f.day, look) : "";
   $("temp").textContent = f ? Math.round(f.temp) + "°C" : "";
-  $("washing").textContent = f ? f.washing : ""; $("walk").textContent = f ? f.walk : "";
+  for (const [id, name] of [["washing", "Washing"], ["walk", "Walk"]]) { $(id).textContent = f ? f[id].when : ""; $(id + "-day").textContent = name + (f && f[id].next ? " tomorrow" : ""); }
   $("bars").innerHTML = f ? f.hours.map(h => `<i class="${h.at <= now - HOUR ? "past" : ""}" style="height:${Math.max(0, Math.min(100, h.p))}%"></i>`).join("") : "";
-  $("when").textContent = f ? "Checked at " + clock(w.at) + "." : "";
+  $("when").textContent = !f ? "" : failed ? "No new forecast. This one is from " + (now - w.at > 12 * HOUR ? weekday.format(new Date(w.at)) + " " : "") + clock(w.at) + "." : "Checked at " + clock(w.at) + ".";
 }
 
 async function load() {
