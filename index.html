@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<title>Will it rain?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2467B8">
+<meta name="apple-mobile-web-app-title" content="Will it rain?">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root { --bg: #2467B8; --ink: #fff; --soft: #ffffffd9; --well: #ffffff24; --drop: #9ADBFF; --sun: #FFD54A; }
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--bg); }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font: 18px/1.35 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom)); }
+main { max-width: 460px; margin: 0 auto; }
+header { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 20px; }
+header .now { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+header svg { width: 34px; height: 34px; }
+h1 { margin: 16px 0 0; font-size: 28px; line-height: 1.1; font-weight: 700; }
+h1 b { display: block; font-size: clamp(52px, 18vw, 76px); line-height: 1.05; font-weight: 800; letter-spacing: -.01em; }
+#sub { margin: 4px 0 10px; font-size: 20px; color: var(--soft); }
+#umbrella { display: block; width: 100%; height: auto; }
+#umbrella text { fill: var(--ink); font-size: 15px; font-weight: 600; text-anchor: middle; }
+.plans { display: grid; gap: 12px; margin-top: 14px; }
+.plan { background: var(--well); border-radius: 20px; padding: 14px 18px; display: grid; grid-template-columns: 40px 1fr; gap: 0 14px; align-items: center; }
+.plan svg { width: 40px; height: 40px; grid-row: 1 / 3; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.plan h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.plan p { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 750; }
+section h2 { font-size: 18px; margin: 24px 0 10px; }
+#bars { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; height: 90px; align-items: end; border-bottom: 2px solid var(--well); }
+#bars i { background: var(--drop); border-radius: 4px 4px 0 0; min-height: 2px; }
+#bars i.past { opacity: .35; }
+.axis { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 15px; color: var(--soft); margin-top: 4px; }
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 20px; font-size: 15px; color: var(--soft); }
+footer a { color: inherit; }
+button { font: inherit; font-weight: 650; font-size: 17px; color: var(--ink); background: var(--well); border: 0; border-radius: 99px; min-height: 44px; padding: 0 20px; margin-left: auto; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.waiting .plans, .waiting section { visibility: hidden; }
+</style>
+</head>
+<body>
+<main id="page" class="waiting">
+  <header><span id="town"></span><span class="now"><span id="sky"></span><span id="temp"></span></span></header>
+  <h1 aria-live="polite"><span id="say">Checking</span> <b id="big">the sky</b></h1>
+  <p id="sub">&nbsp;</p>
+  <svg id="umbrella" viewBox="0 0 340 178" role="img" aria-label="Chance of rain in the next 6 hours"></svg>
+  <div class="plans">
+    <div class="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.5 4 3 7l2 4 2.5-1V20h9V10l2.500 1 2-4-5.500-3a3.500 3.500 0 0 1-7 0Z"/></svg><h2>Washing</h2><p id="washing"></p></div>
+    <div class="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.500" cy="4" r="1.800" fill="currentColor"/><path d="M12.500 8.500 10.500 14l3.500 3 1 4.500M10.500 14 9 17.500 6 21M7 12l2-3 3.500-.500 2.500 3 3 .800"/></svg><h2>Walk</h2><p id="walk"></p></div>
+  </div>
+  <section>
+    <h2>Chance of rain today</h2>
+    <div id="bars" role="img" aria-label="Chance of rain for each hour today"></div>
+    <div class="axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div>
+  </section>
+  <footer><span><span id="when"></span> Forecast by <a href="https://open-meteo.com/">Open-Meteo</a></span><button id="again" type="button">Check again</button></footer>
+</main>
+<script>
+{
+// The place. Change these 3 to move the page to another town.
+const TOWN = "Castlecomer", LAT = 52.81, LON = -7.21, ZONE = "Europe/Dublin";
+
+const HOUR = 3600000, HALF = HOUR / 2;
+const LIKELY = 50, MAYBE = 30;      // % chance: from 50 it will rain, under 30 it counts as dry
+const LINE = 2 * HOUR;              // washing needs at least this long on the line
+const $ = id => document.getElementById(id);
+
+const BRIGHT = ["#FF5D6C", "#FFA62B", "#FFE24A", "#3DD598", "#5FD3FF", "#C79BFF"];
+const DEEP = ["#E5304A", "#F26A1B", "#0B9A6D", "#1273E6", "#7A3FE0", "#D6338A"];
+const sky = bg => ({ bg, ink: "#FFFFFF", well: "#FFFFFF24", drop: "#9ADBFF", sun: "#FFD54A", panels: BRIGHT });
+const LOOKS = {
+  clearDay: { bg: "#FFCB3D", ink: "#2E1F00", well: "#FFFFFF66", drop: "#0B57D0", sun: "#B83600", panels: DEEP },
+  cloudyDay: sky("#2467B8"), fog: sky("#1F6E76"), rain: sky("#2A3FA6"), storm: sky("#4B2A8C"),
+  snow: { bg: "#D9F0FF", ink: "#0C2B4A", well: "#FFFFFFA6", drop: "#1467D8", sun: "#C2570C", panels: DEEP },
+  clearNight: sky("#1A1F5E"), cloudyNight: sky("#2D2F63"),
+};
+const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86, isWet = c => c >= 51;
+const lookOf = (c, day) => LOOKS[c >= 95 ? "storm" : isSnow(c) ? "snow" : isWet(c) ? "rain" : c >= 45 ? "fog" : c >= 3 ? (day ? "cloudyDay" : "cloudyNight") : day ? "clearDay" : "clearNight"];
+const wordOf = c => (c === 0 ? "Clear" : c === 1 ? "Mostly clear" : c === 2 ? "Partly cloudy" : c === 3 ? "Overcast" : c <= 48 ? "Fog" : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Thunderstorm");
+const format = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: ZONE });
+const clock = ms => format.format(new Date(ms));
+
+async function fetchForecast() {
+  const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON
+    + "&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
+    + "&daily=sunrise,sunset&forecast_days=3&timezone=" + encodeURIComponent(ZONE) + "&timeformat=unixtime&temperature_unit=celsius");
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const d = await r.json(), h = d.hourly, p = h.precipitation_probability ?? [];
+  return { at: Date.now(), temp: d.current.temperature_2m, code: d.current.weather_code ?? 3,
+    // The site gives the chance for the hour BEFORE each time, so the hour that starts at i has the value of i + 1.
+    hours: h.time.map((t, i) => ({ at: t * 1000, temp: h.temperature_2m[i], code: h.weather_code[i] ?? 3, day: h.is_day[i] === 1, p: Math.round(p[i + 1] ?? p[i] ?? 0) })),
+    days: d.daily.time.map((t, i) => ({ at: t * 1000, rise: d.daily.sunrise[i] * 1000, set: d.daily.sunset[i] * 1000 })) };
+}
+
+// Everything that the page says, worked out from the forecast w at the time now. Null if the forecast is too old.
+function read(w, now) {
+  const today = w.days.filter(d => d.at <= now).pop(), ahead = w.hours.filter(h => h.at > now - HOUR), cur = ahead[0];
+  if (!today || ahead.length < 7) return null;
+  const midnight = w.days.find(d => d.at > now)?.at ?? today.at + 24 * HOUR;
+  const fresh = now - w.at < HOUR, code = fresh ? w.code : cur.code, temp = fresh ? w.temp : cur.temp;
+
+  // Will it rain? Today, and late in the evening as far as the 6 hours of the umbrella.
+  const end = Math.max(midnight, cur.at + 6 * HOUR), list = ahead.filter(h => h.at < end), top = list.reduce((a, b) => (b.p > a.p ? b : a)), first = list.findIndex(h => h.p >= LIKELY);
+  const what = c => (isSnow(c) ? "Snow" : "Rain"), late = now > midnight - 6 * HOUR;
+  let say;
+  if (isWet(code)) { const dry = list.find((h, i) => i > 0 && h.p < LIKELY); say = [what(code) + (dry ? " until" : " past"), dry ? clock(dry.at) : end === midnight ? "midnight" : clock(end), wordOf(code) + " now"]; }
+  else if (first === 0) say = [what(cur.code) + " by", clock(cur.at + HOUR), cur.p + "% chance"];
+  else if (first > 0) say = [what(list[first].code) + " at", clock(list[first].at), list[first].p + "% chance"];
+  else if (top.p >= MAYBE) say = ["Maybe rain at", clock(top.at), top.p + "% chance"];
+  else if (!late && w.hours.some(h => h.at >= today.at && h.at < cur.at && h.p >= LIKELY)) say = ["Dry until", "midnight", "Rain chance " + top.p + "%"];
+  else say = ["No rain", late ? "tonight" : "today", "Rain chance " + top.p + "%"];
+
+  const rest = ahead.filter(h => h.at < midnight), dryAt = i => rest[i].p < MAYBE && !isWet(i === 0 ? code : rest[i].code);
+  const spells = [];
+  for (let i = 0; i < rest.length; i++) if (dryAt(i)) { const from = rest[i].at; while (i + 1 < rest.length && dryAt(i + 1)) i++; spells.push([from, rest[i].at + HOUR]); }
+
+  // A walk: 1 dry hour between 7:00 and 21:00.
+  const early = today.at + 7 * HOUR, night = today.at + 21 * HOUR, awake = h => h.at >= early && h.at < night;
+  let walk = !rest.some(awake) ? "Too late" : rest.some((h, i) => awake(h) && h.p < LIKELY && !isWet(i === 0 ? code : h.code)) ? "Take a brolly" : "Not today";
+  for (const [a, b] of spells) {
+    const from = Math.max(a, early), to = Math.min(b, night);
+    if (to - from < HOUR) continue;
+    walk = from <= now ? (to === night ? "Any time" : "Until " + clock(to)) : to === night ? "From " + clock(from) : clock(from) + " to " + clock(to);
+    break;
+  }
+
+  // Washing: 2 dry hours that are still to come, between sunrise and sunset, both cut to a half hour inside the daylight.
+  const sunup = Math.ceil(today.rise / HALF) * HALF, close = Math.floor(today.set / HALF) * HALF, open = Math.max(now, sunup);
+  let washing = close - open < LINE ? "Too late" : "Not today";
+  for (const [a, b] of spells) {
+    const from = Math.max(open, a), to = Math.min(close, b);
+    // Dry now, with under 2 hours left: clothes that went out in time have to come in.
+    if (a <= now && to > now && to - now < LINE) {
+      const past = w.hours.filter(h => h.at < rest[0].at), k = past.map(h => h.p >= MAYBE || isWet(h.code)).lastIndexOf(true);
+      const since = Math.max(sunup, k < 0 ? today.at : past[k].at + HOUR);
+      if (to - since >= LINE) { washing = "Bring in by " + clock(to); break; }
+    }
+    if (to - from >= LINE) { washing = from === now ? "Until " + clock(to) : clock(from) + " to " + clock(to); break; }
+  }
+  return { say, walk, washing, code, temp, day: now >= today.rise && now < today.set, next: ahead.slice(0, 6), hours: w.hours.filter(h => h.at >= today.at && h.at < midnight) };
+}
+
+function drawUmbrella(look, next) {
+  const W = 300, left = 20, n = 6, col = W / n, top = 74, H = 74, mid = left + W / 2, k = 0.5523;
+  const x = i => left + i * col, num = v => v.toFixed(1);
+  const side = (i, down) => { const dx = x(i) - mid, a = num(mid + dx * k) + " " + top, b = num(x(i)) + " " + num(top + H * (1 - k)); return down ? "C" + a + " " + b + " " + num(x(i)) + " " + (top + H) : "C" + b + " " + a + " " + mid + " " + top; };
+  const drops = Array.from({ length: n }, (_, i) => {
+    const h = next[i], cx = x(i) + col / 2, p = h?.p ?? 0, s = 34 * (0.25 + 0.75 * p / 100), cy = 44;
+    return (h ? `<text x="${cx}" y="16">${clock(h.at).slice(0, 2)}</text>` : "") + (p < 10 ? `<circle cx="${cx}" cy="${cy}" r="3" fill="${look.ink}" opacity=".4"/>`
+      : `<path fill="${look.drop}" transform="translate(${num(cx - s * 0.37)} ${num(cy - s / 2)}) scale(${num(s * 0.74)} ${num(s)})" d="M.5 0C.62 .22 1 .42 1 .66C1 .86 .78 1 .5 1C.22 1 0 .86 0 .66C0 .42 .38 .22 .5 0Z"/>`);
+  });
+  const panels = look.panels.map((c, i) => `<path fill="${c}" d="M${mid} ${top}${side(i, true)}Q${num(x(i) + col / 2)} ${top + H * 0.8} ${x(i + 1)} ${top + H}${side(i + 1, false)}Z"/>`);
+  $("umbrella").innerHTML = drops.join("") + `<path fill="none" stroke="${look.ink}" stroke-width="5" stroke-linecap="round" d="M${mid} ${top - 7}V${top + H + 14}c0 15 20 15 20 0"/>` + panels.join("");
+}
+
+// The sky now, on a grid of 20 x 20.
+function skyIcon(c, day, look) {
+  const cloud = `<path fill="${look.ink}" d="M5.6 12.4C3.700 12.400 2.200 10.900 2.200 9C2.200 7.300 3.500 5.800 5.200 5.600C6 3.600 7.900 2.200 10.200 2.200C12.900 2.200 15.100 4.200 15.500 6.800C16.900 7.100 17.800 8.200 17.800 9.600C17.800 11.200 16.600 12.400 15 12.400Z"/>`;
+  const rule = (d, color, w = 1.6) => `<path fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
+  const sun = `<circle cx="10" cy="10" r="4.500" fill="${look.sun}"/>` + rule("M10 1.500V3M10 17V18.500M1.500 10H3M17 10H18.500M4 4L5 5M15 15L16 16M4 16L5 15M15 5L16 4", look.sun);
+  const moon = `<path fill="${look.sun}" d="M8 2.500A8 8 0 1 0 17.500 12A6.500 6.500 0 0 1 8 2.500Z"/>`;
+  const small = `<g transform="translate(7.500 -1) scale(.62)">${day ? sun : moon}</g><g transform="translate(-1 5)">${cloud}</g>`;
+  const art = c <= 1 ? (day ? sun : moon) : c === 2 ? small : c === 3 ? `<g transform="translate(0 2.700)">${cloud}</g>`
+    : cloud + (c <= 48 ? rule("M4 15H14M6 18H16", look.ink) : isSnow(c) ? rule("M6 15.200V15.300M10 15.200V15.300M14 15.200V15.300M8 18V18.100M12 18V18.100", look.ink, 2) : c >= 95 ? `<path fill="${look.sun}" d="M10.800 13.200L7.600 16.600H9.800L9 19.400L12.600 15.600H10.200Z"/>` : rule("M6.400 15L5.400 18M10.400 15L9.400 18M14.400 15L13.400 18", look.drop));
+  return `<svg viewBox="0 0 20 20" role="img" aria-label="${wordOf(c)}">${art}</svg>`;
+}
+
+const KEY = "rain-forecast-1";
+let w = null, failed = false, busy = false;
+try { w = JSON.parse(localStorage.getItem(KEY)); } catch {}
+
+function paint() {
+  const now = Date.now();
+  let f = null;
+  try { f = w && read(w, now); } catch {}
+  const look = f ? lookOf(f.code, f.day) : LOOKS.cloudyDay, root = document.documentElement.style;
+  root.setProperty("--bg", look.bg); root.setProperty("--ink", look.ink); root.setProperty("--soft", look.ink + "D9"); root.setProperty("--well", look.well); root.setProperty("--drop", look.drop);
+  document.querySelector("meta[name=theme-color]").content = look.bg;
+  $("page").className = f ? "" : "waiting";
+  $("town").textContent = TOWN;
+  drawUmbrella(look, f ? f.next : []);
+  const [say, big, sub] = f ? f.say : failed ? ["No forecast", "just now", "Try again in a few minutes."] : ["Checking", "the sky", "\u00a0"];
+  $("say").textContent = say; $("big").textContent = big; $("sub").textContent = sub;
+  $("sky").innerHTML = f ? skyIcon(f.code, f.day, look) : "";
+  $("temp").textContent = f ? Math.round(f.temp) + "°C" : "";
+  $("washing").textContent = f ? f.washing : ""; $("walk").textContent = f ? f.walk : "";
+  $("bars").innerHTML = f ? f.hours.map(h => `<i class="${h.at <= now - HOUR ? "past" : ""}" style="height:${Math.max(0, Math.min(100, h.p))}%"></i>`).join("") : "";
+  $("when").textContent = f ? "Checked at " + clock(w.at) + "." : "";
+}
+
+async function load() {
+  if (busy) return;
+  busy = true; $("again").textContent = "Checking…";
+  try { w = await fetchForecast(); failed = false; try { localStorage.setItem(KEY, JSON.stringify(w)); } catch {} } catch { failed = true; }
+  busy = false; $("again").textContent = "Check again";
+  paint();
+}
+
+const stale = () => !w || Date.now() - w.at > 10 * 60000;
+$("again").addEventListener("click", load);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { paint(); if (stale()) load(); } });
+setInterval(() => { if (!document.hidden) { paint(); if (stale() && !failed) load(); } }, 60000);
+setInterval(() => { if (!document.hidden && failed) load(); }, 10 * 60000);
+paint();
+if (stale()) load();
+}
+</script>
+</body>
+</html>
