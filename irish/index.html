@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Irish phrase a day</title>
+<meta name="claude:search" content="A daily Irish language (Gaeilge) phrase for everyday conversation, shown on a green road signpost over rolling hills. Tap Meaning to see the English, an example, a note on the phrase and three similar phrases, or step back through earlier days. Also known as Irish word of the day or Gaeilge phrase of the day.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sign:#00704A;--yel:#FFE07A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--near,#0D5A4A);color:#fff;font:17px/1.5 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+p,h1,h2{margin:0}
+.w{max-width:1040px;margin:0 auto;padding-inline:max(5vw,16px)}
+button{font-family:inherit;font-size:17px;font-weight:600;line-height:1;min-height:48px;border:0;border-radius:99px;padding:3px 24px 0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.sign{position:relative;color:#fff}
+.sign svg{position:absolute;inset:0;width:100%;height:100%}
+.sign div{position:relative}
+.en{color:var(--yel)}
+.shut .en{visibility:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:relative;background:var(--sky,#BFE6FA);height:clamp(350px,54vh,470px);overflow:hidden}
+#land{position:absolute;inset:0;width:100%;height:100%}
+header .w{position:relative;padding-top:24px}
+#date{color:light-dark(#12302B,#F1F5F3);font-weight:600}
+.post{position:absolute;left:calc(max(5vw,16px) + 34px);top:66px;width:14px;height:420px;border-radius:7px;background:light-dark(#3D4A46,#A9B5B0)}
+#main{margin-top:26px;max-width:680px;min-height:148px;display:flex;align-items:center;padding:20px 64px 16px 28px}
+#main h1{font-size:clamp(30px,7.4vw,52px);line-height:1.05;font-weight:800;text-wrap:balance}
+#main p{font-size:clamp(19px,4.4vw,26px);line-height:1.2;font-weight:600;margin-top:8px}
+</style>
+<header>
+<svg id="land" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sun)"/><stop offset=".6" stop-color="var(--far)"/></linearGradient></defs>
+<path id="back" d="M0 290C300 280 620 190 1000 250V400H0Z"/>
+<path fill="var(--far)" d="M0 300C300 285 650 350 1000 285V400H0Z"/>
+</svg>
+<svg id="sunny" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;right:7%;top:16px;width:clamp(48px,9vw,96px)"><circle cx="50" cy="50" r="50" fill="var(--sun)"/></svg>
+<div class="w"><p id="date"></p><div class="post"></div>
+<div class="sign" id="main"><svg aria-hidden="true"></svg><div aria-live="polite"><h1 id="ga" lang="ga"></h1><p class="en" id="en"></p></div></div></div>
+<svg aria-hidden="true" viewBox="0 0 1000 70" preserveAspectRatio="none" style="position:absolute;left:0;bottom:-1px;width:100%;height:70px"><path fill="var(--near)" d="M0 26C300 -14 650 60 1000 18V70H0Z"/></svg>
+</header>
+<style>
+main{padding-block:8px 48px}
+nav{display:flex;flex-wrap:wrap;gap:12px}
+#flip{background:#fff;color:#12302B;min-width:132px}
+nav .q{background:#ffffff26;color:#fff}
+nav .q:disabled{opacity:.4;cursor:default}
+.cols{display:grid;gap:36px;margin-top:32px}
+@media(min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px}}
+h2{font-size:17px;font-weight:400;color:#ffffffd9}
+#ex{font-size:24px;line-height:1.25;font-weight:600;margin-top:8px}
+#exen{font-size:19px;margin-top:6px}
+#note{margin-top:20px;max-width:46ch}
+#like{display:grid;gap:12px;margin-top:12px}
+#like .sign{min-height:72px;padding:13px 44px 8px 20px;line-height:1.3}
+#like b{font-weight:600;font-size:19px;display:block}
+</style>
+<main class="w">
+<nav><button id="flip"></button><button class="q" id="prev">Earlier</button><button class="q" id="next">Later</button></nav>
+<div class="cols">
+<section><h2>In a sentence</h2><p id="ex" lang="ga"></p><p class="en" id="exen"></p><p class="en" id="note" style="color:#fff"></p></section>
+<section><h2>Similar phrases</h2><div id="like"></div></section>
+</div>
+</main>
+<script>
+{
+// One line per phrase: Irish | English | example | its English | note | key word | 3 similar phrases (Irish=English)
+const WORDS=`Dia duit|Hello|Dia duit, a Mháire!|Hello, Máire!|Literally "God to you".|dia|Dia daoibh=Hello, to a group|Dia is Muire duit=Hello, in reply|Haigh=Hi
+Go raibh maith agat|Thank you|Go raibh maith agat as an tae.|Thanks for the tea.|Literally "may you have good".|maith|Go raibh maith agaibh=Thanks, to a group|Go raibh míle maith agat=Thanks a million|Míle buíochas=Many thanks
+Slán go fóill|Bye for now|Slán go fóill, a Sheáin!|Bye for now, Seán!|"Slán" means safe, and "go fóill" means for a while.|slán|Slán=Goodbye|Slán leat=Bye, to someone leaving|Feicfidh mé thú=I'll see you
+Conas atá tú?|How are you?|Dia duit, conas atá tú?|Hello, how are you?|This is the Munster way of asking, common in Leinster too.|conas|Cén chaoi a bhfuil tú?=In Connacht|Cad é mar atá tú?=In Ulster|Conas atá cúrsaí?=How are things?
+Tá mé go maith|I'm well|Tá mé go maith, agus tú féin?|I'm well, and yourself?|Add "agus tú féin?" to ask the same question back.|maith|Táim go maith=I'm well|Tá mé go breá=I'm fine|Níl caill orm=I'm not bad
+Le do thoil|Please|Cupán tae, le do thoil.|A cup of tea, please.|Literally "with your will".|toil|Le bhur dtoil=Please, to a group|Más é do thoil é=If you please|Más é bhur dtoil é=The same, to a group
+Tá fáilte romhat|You're welcome|Tá fáilte romhat, a chara.|You're welcome, my friend.|Literally "there is a welcome before you". Also good at your front door.|fáilte|Tá fáilte romhaibh=Welcome, to a group|Fáilte romhat=Welcome|Ná habair é=Don't mention it
+Tá sé fuar|It's cold|Tá sé fuar inniu, nach bhfuil?|It's cold today, isn't it?|Swap the last word for other weather: "te" is hot, "fliuch" is wet and "tirim" is dry.|fuar|Tá sé an-fhuar=It's very cold|Tá sé feanntach=It's bitterly cold|Tá mé préachta=I'm frozen
+Cad é sin?|What's that?|Cad é sin i do lámh?|What's that in your hand?|"Sin" means that and "seo" means this.|sin|Céard é sin?=What's that?|Cad é seo?=What's this?|Cad é an rud sin?=What's that thing?
+Fan nóiméad|Wait a minute|Fan nóiméad, tá mé ag teacht.|Wait a minute, I'm coming.|"Fan" also means stay. "Fan anseo" is "Stay here".|nóiméad|Fan soicind=Wait a second|Fan go fóill=Wait a while|Fan ort=Hold on
+Maidin mhaith|Good morning|Maidin mhaith, a stór.|Good morning, love.|"A stór" is a warm way to address someone. "Stór" means treasure.|maidin|Dia duit ar maidin=Hello this morning|Móra duit ar maidin=Good morning to you|Maidin bhreá=A fine morning
+Oíche mhaith|Good night|Oíche mhaith, codladh sámh.|Good night, sleep well.|The reply is the same: "Oíche mhaith".|oíche|Oíche mhaith agat=Good night to you|Codladh sámh=Sleep well|Slán go maidin=Bye until morning
+Tá ocras orm|I'm hungry|Tá ocras orm, cad atá le hithe?|I'm hungry, what's there to eat?|Literally "hunger is on me". In Irish, many feelings are on you.|ocras|Tá ocras an domhain orm=I'm starving|Tá mé stiúgtha=I'm famished|An bhfuil ocras ort?=Are you hungry?
+Tá tart orm|I'm thirsty|Tá tart orm, an bhfuil uisce ann?|I'm thirsty, is there water?|Literally "thirst is on me".|tart|Tá tart an domhain orm=I'm very thirsty|An bhfuil tart ort?=Are you thirsty?|Tá deoch uaim=I want a drink
+Tá tuirse orm|I'm tired|Tá tuirse orm tar éis na hoibre.|I'm tired after work.|Literally "tiredness is on me". "Tar éis" means after.|tuirse|Tá mé tuirseach=I'm tired|Tá mé traochta=I'm exhausted|Tá mé spíonta=I'm worn out
+Cupán tae?|Cup of tea?|Ar mhaith leat cupán tae?|Would you like a cup of tea?|To "Ar mhaith leat?", answer "Ba mhaith" for yes or "Níor mhaith" for no.|cupán|An ólfaidh tú tae?=Will you have tea?|Braon tae?=A drop of tea?|Cupán caife?=Cup of coffee?
+Ba mhaith liom|I would like|Ba mhaith liom caife, le do thoil.|I'd like a coffee, please.|"Is maith liom" looks close, but it means "I like".|maith|Ba bhreá liom=I would love|Níor mhaith liom=I would not like|Teastaíonn sé uaim=I want it
+Cén t-am é?|What time is it?|Cén t-am é, le do thoil?|What time is it, please?|An answer could be "Tá sé a trí a chlog", it's three o'clock.|am|Cad a chlog é?=What time is it?|Cén t-am atá sé?=What time is it?|An bhfuil sé déanach?=Is it late?
+Gabh mo leithscéal|Excuse me|Gabh mo leithscéal, tá mé déanach.|Excuse me, I'm late.|Good for getting past someone, getting their attention or a small apology.|leithscéal|Gabhaigí mo leithscéal=To a group|Mo leithscéal=My apologies|Tá brón orm=I'm sorry
+Tá brón orm|I'm sorry|Tá brón orm, rinne mé dearmad.|I'm sorry, I forgot.|Literally "sorrow is on me". It also means "I'm sad".|brón|Tá an-bhrón orm=I'm very sorry|Gabh mo leithscéal=Excuse me|Is oth liom é=I regret it
+Ná bí buartha|Don't worry|Ná bí buartha, tá sé ceart go leor.|Don't worry, it's all right.|"Ná" turns an order into a don't: "Ná déan é sin" is "Don't do that".|buartha|Ná bíodh imní ort=Don't worry|Ná bac leis=Never mind it|Beidh sé ceart go leor=It'll be all right
+Ceart go leor|All right, OK|Ceart go leor, feicfidh mé thú.|All right, I'll see you.|English borrowed "galore" from "go leor", which means enough or plenty.|ceart|Tá go maith=Very well|Maith go leor=Good enough|Go breá=Grand
+Ar aghaidh linn|Let's go|Tá mé réidh, ar aghaidh linn!|I'm ready, let's go!|"Ar aghaidh" means forward and "linn" means with us.|aghaidh|Seo linn=Off we go|Téanam ort=Come on|Ar aghaidh leat=Go ahead
+Cá bhfuil sé?|Where is it?|Cá bhfuil m'fhón?|Where is my phone?|Swap in anything: "Cá bhfuil an leithreas?" is "Where is the toilet?".|cá|Cá bhfuil sí?=Where is she?|Cá bhfuil siad?=Where are they?|Cá bhfuil tú?=Where are you?
+Níl a fhios agam|I don't know|Níl a fhios agam cá bhfuil sé.|I don't know where it is.|Literally "I don't have its knowledge". "Tá a fhios agam" is "I know".|fios|Níl tuairim agam=I've no idea|Níl barúil agam=I haven't a clue|Cá bhfios dom?=How would I know?
+Tuigim|I understand|Tuigim anois, go raibh maith agat.|I understand now, thank you.|One word does the job: the ending "-im" means I.|tuig|Tuigim thú=I understand you|Ní thuigim=I don't understand|An dtuigeann tú?=Do you understand?
+Abair arís é|Say it again|Abair arís é, le do thoil.|Say it again, please.|"Arís" means again. Very handy while you are learning.|arís|Abair sin arís=Say that again|Cad a dúirt tú?=What did you say?|Níos moille, le do thoil=Slower, please
+Níl mé cinnte|I'm not sure|Níl mé cinnte faoi sin.|I'm not sure about that.|On its own, "Cinnte!" is a strong yes, like "Certainly!".|cinnte|Nílim cinnte=I'm not sure|Níl mé róchinnte=I'm not too sure|Tá mé cinnte=I'm sure
+Is maith liom é|I like it|Is maith liom an ceol seo.|I like this music.|Literally "it is good with me".|maith|Taitníonn sé liom=I like it|Is aoibhinn liom é=I love it|Ní maith liom é=I don't like it
+Is breá liom é|I love it|Is breá liom an samhradh.|I love the summer.|Use it for food, places, music and hobbies.|breá|Is aoibhinn liom é=I love it|Tá mé craiceáilte faoi=I'm crazy about it|Is fuath liom é=I hate it
+Tá sé go hálainn|It's lovely|Tá an aimsir go hálainn inniu.|The weather is lovely today.|The word is "álainn". After "go" it gains an h, which makes it easier to say.|álainn|Tá sé go deas=It's nice|Tá sé galánta=It's gorgeous|Nach álainn é!=Isn't it lovely!
+Go hiontach!|Wonderful!|Go hiontach! Maith thú.|Wonderful! Well done.|A great reply to good news. The word is "iontach", with an h added after "go".|iontach|Ar fheabhas!=Excellent!|Thar barr!=Brilliant!|Go breá!=Grand!
+Maith thú!|Well done!|Maith thú, rinne tú go maith.|Well done, you did well.|Good for praising anything, big or small.|maith|Maith sibh!=Well done, to a group|Togha fir!=Good man!|Togha mná!=Good woman!
+Ádh mór!|Good luck!|Ádh mór leis an scrúdú!|Good luck with the exam!|Literally "big luck".|ádh|Ádh mór ort!=Good luck to you!|Go n-éirí leat!=May you succeed!|Go n-éirí an t-ádh leat!=Best of luck!
+Comhghairdeas!|Congratulations!|Comhghairdeas leis an mbeirt agaibh!|Congratulations to you both!|A long word, but worth it for weddings, births and exam results.|comhghairdeas|Comhghairdeas leat!=To one person|Comhghairdeas libh!=To a group|Tréaslaím leat é=I congratulate you
+Sláinte!|Cheers!|Sláinte mhaith, a chairde!|Good health, friends!|"Sláinte" means health. "A chairde" is how you address a group of friends.|sláinte|Sláinte mhaith!=Good health!|Sláinte is táinte!=Health and wealth!|Fad saol agat!=Long life to you!
+Cad atá ar siúl?|What's going on?|Cad atá ar siúl anocht?|What's on tonight?|"Siúl" on its own means walk. "Ar siúl" means happening.|siúl|Cad atá ag tarlú?=What's happening?|Céard atá ar bun?=What's going on?|Cad atá cearr?=What's wrong?
+Aon scéal?|Any news?|Haigh, aon scéal agat?|Hi, have you any news?|"Scéal" means story as well as news.|scéal|Aon nuacht?=Any news?|Cad é an scéal?=What's the story?|Scéal ar bith=No news
+Cad a tharla?|What happened?|Cad a tharla aréir?|What happened last night?|"Aréir" is last night, "inné" is yesterday and "ar maidin" is this morning.|tarlaigh|Céard a tharla?=What happened?|Cad a tharla duit?=What happened to you?|Cad atá cearr?=What's wrong?
+Is cuma liom|I don't mind|Is cuma liom, roghnaigh tusa.|I don't mind, you choose.|It can also mean "I don't care", so say it with a smile.|cuma|Is cuma=It doesn't matter|Is cuma faoi=Never mind it|Mar is mian leat=As you wish
+Déan deifir!|Hurry up!|Déan deifir, tá an bus ag teacht!|Hurry up, the bus is coming!|Literally "make haste".|deifir|Brostaigh ort!=Hurry up!|Déan deabhadh!=Get a move on!|Go tapa!=Quickly!
+Tar isteach|Come in|Tar isteach agus suigh síos.|Come in and sit down.|"Isteach" is for moving in. Once you are inside, you are "istigh".|isteach|Tagaigí isteach=Come in, to a group|Gabh isteach=Go in|Suigh síos=Sit down
+Tóg go bog é|Take it easy|Tóg go bog é anocht.|Take it easy tonight.|"Bog" means soft. The boggy kind of bog gets its English name from it.|bog|Tóg go réidh é=Take it easy|Glac go réidh é=Take it easy|Lig do scíth=Take a rest
+Tá an ceart agat|You're right|Tá an ceart agat, mar is gnách.|You're right, as usual.|Literally "you have the right". "Tá an ceart agam" is "I'm right".|ceart|Tá an ceart ar fad agat=You're quite right|Aontaím leat=I agree with you|Níl an ceart agat=You're not right
+B'fhéidir|Maybe|B'fhéidir go mbeidh sé tirim.|Maybe it will be dry.|The f is silent because of the h after it. Follow it with "go" and a verb.|féidir|Seans=Maybe|Is féidir é=It's possible|Is dócha=Probably
+Gan dabht|No doubt|Beidh sé ann, gan dabht.|He'll be there, no doubt.|"Gan" means without. "Gan siúcra" is without sugar.|dabht|Gan amhras=Without a doubt|Cinnte=Certainly|Go cinnte=Definitely
+Ar ndóigh|Of course|Ar ndóigh, tar linn!|Of course, come with us!|You can drop it into the middle of a sentence too.|dóigh|Dar ndóigh=Of course|Cinnte=Certainly|Gan amhras=Without a doubt
+Dáiríre?|Seriously?|Dáiríre? Ní chreidim thú!|Seriously? I don't believe you!|Without the question mark it means really: "Tá sé go maith dáiríre", it's really good.|dáiríre|I ndáiríre?=Really?|An bhfuil tú dáiríre?=Are you serious?|An ea?=Is that so?
+Féach air sin|Look at that|Féach air sin, tá sé ag cur sneachta!|Look at that, it's snowing!|In Irish you look "on" things: "air" means on it.|féach|Breathnaigh air sin=In Connacht|Amharc air sin=In Ulster|Féach!=Look!
+Tá sé ag cur báistí|It's raining|Tá sé ag cur báistí arís.|It's raining again.|Literally "it is putting rain". For snow, say "Tá sé ag cur sneachta".|báisteach|Tá sé ag báisteach=It's raining|Tá sé ag stealladh=It's lashing|Tá sé fliuch=It's wet
+Lá breá|A fine day|Lá breá atá ann, buíochas le Dia.|It's a fine day, thank God.|A good one for passing a neighbour on the road. "Breá" also means lovely.|lá|Lá álainn=A lovely day|Lá maith=A good day|Drochlá=A bad day
+Cé mhéad atá air?|How much is it?|Cé mhéad atá ar an leabhar?|How much is the book?|The price is "on" the thing. The answer might be "Cúig euro", five euro.|méad|Cá mhéad atá air?=How much is it?|Cad é an praghas?=What's the price?|An bhfuil sé daor?=Is it dear?
+Cad is ainm duit?|What's your name?|Dia duit, cad is ainm duit?|Hello, what's your name?|To answer, say "Is mise" and then your name.|ainm|Cén t-ainm atá ort?=What's your name?|Cé thú féin?=Who are you?|Cad is ainm dó?=What's his name?
+Cé as thú?|Where are you from?|Cé as thú ó dhúchas?|Where are you from originally?|To answer: "Is as Cill Chainnigh mé" is "I'm from Kilkenny".|as|Cad as duit?=Where are you from?|Cárb as thú?=Where are you from?|An as Corcaigh thú?=Are you from Cork?
+Buail isteach|Drop in|Buail isteach am ar bith.|Drop in any time.|"Buail" usually means hit, so you are striking in. "Ar bith" means any.|buail|Buail isteach chugam=Drop in to me|Tar ar cuairt=Come and visit|Glaoigh orm=Give me a call
+Feicfidh mé thú|I'll see you|Feicfidh mé amárach thú.|I'll see you tomorrow.|The time goes in the middle: "Feicfidh mé amárach thú".|feic|Feicfidh mé anocht thú=See you tonight|Chífidh mé thú=I'll see you|Slán go fóill=Bye for now
+Cabhraigh liom|Help me|Cabhraigh liom leis na málaí.|Help me with the bags.|In Irish you help "with" someone. "Liom" means with me.|cabhraigh|Cuidigh liom=Help me|Tabhair lámh dom=Give me a hand|An gcabhróidh tú liom?=Will you help me?
+Tá deifir orm|I'm in a hurry|Tá deifir orm, caithfidh mé imeacht.|I'm in a hurry, I have to go.|"Caithfidh mé" means "I must". Put what you have to do after it.|deifir|Tá mé faoi dheifir=I'm in a hurry|Tá mé faoi bhrú=I'm under pressure|Níl aon deifir orm=I'm in no hurry
+Cad ba mhaith leat?|What would you like?|Cad ba mhaith leat don dinnéar?|What would you like for dinner?|To answer, start with "Ba mhaith liom", I would like.|maith|Céard ba mhaith leat?=The same|Cad atá uait?=What do you want?|Cad a ólfaidh tú?=What will you drink?
+Bhí sé blasta|It was tasty|Bhí an dinnéar an-bhlasta.|The dinner was very tasty.|Put "an-" before a word to make it very: "an-mhaith" is very good.|blasta|Bhí sé an-bhlasta=It was very tasty|Bhí sé go deas=It was nice|Bhí sé thar barr=It was excellent
+Tá mé réidh|I'm ready|Tá mé réidh, an bhfuil tusa?|I'm ready, are you?|"Réidh le" can also mean finished with something.|réidh|Táim réidh=I'm ready|Tá mé ullamh=I'm ready|Níl mé réidh fós=I'm not ready yet
+Fáilte abhaile|Welcome home|Fáilte abhaile! Conas a bhí sé?|Welcome home! How was it?|"Abhaile" is for going home. When you are at home, you are "sa bhaile".|fáilte|Fáilte ar ais=Welcome back|Fáilte isteach=Come in, welcome|Céad míle fáilte=100,000 welcomes
+Bain sult as|Enjoy it|Bain sult as an lá!|Enjoy the day!|Literally "take fun out of it".|sult|Bain taitneamh as=Enjoy it|Bíodh lá maith agat=Have a good day|Bíodh oíche mhaith agat=Have a good night
+Slán abhaile|Safe home|Slán abhaile, tiomáin go cúramach.|Safe home, drive carefully.|Said to the person who is leaving, not the one staying behind.|slán|Go dté tú slán=Safe journey|Tabhair aire=Take care|Slán leat=Goodbye`.split("\n").map(l=>l.split("|"));
+// Greetings for set days: month-day first
+const SPECIAL=Object.fromEntries(`12-24|Nollaig shona duit|Happy Christmas|Nollaig shona duit, a Mham!|Happy Christmas, Mam!|"Shona" is from "sona", which means happy.|Nollaig|Nollaig shona daoibh=To a group|Nollaig faoi mhaise duit=A lovely Christmas|Beannachtaí na Nollag=Christmas greetings
+12-25|Nollaig shona daoibh|Happy Christmas, all|Nollaig shona daoibh go léir!|Happy Christmas to you all!|"Daoibh" is for a group. To one person, say "Nollaig shona duit".|Nollaig|Gurab amhlaidh duit=The same to you|Beannachtaí na Nollag=Christmas greetings|Lá Nollag=Christmas Day
+12-31|Oíche Chinn Bhliana|New Year's Eve|Cá mbeidh tú Oíche Chinn Bhliana?|Where will you be on New Year's Eve?|Literally "the night of the head of the year".|bliain|Bliain nua faoi mhaise=Happy New Year|Lá Caille=New Year's Day|Bliain úr=A new year
+1-1|Athbhliain faoi mhaise|Happy New Year|Athbhliain faoi mhaise duit!|Happy New Year to you!|Literally "a new year in bloom". To a group, end with "daoibh".|bliain|Bliain nua faoi mhaise=Happy New Year|Bliain úr faoi mhaise=Happy New Year|Gurab amhlaidh duit=The same to you
+2-1|Lá Fhéile Bríde|St Brigid's Day|Lá Fhéile Bríde sona duit!|Happy St Brigid's Day to you!|The first day of spring in the Irish calendar. February is "Feabhra".|féile|Lá Fhéile Bríde sona=Happy Brigid's Day|Cros Bríde=St Brigid's cross|Brat Bríde=St Brigid's cloak
+3-17|Lá Fhéile Pádraig|St Patrick's Day|Lá Fhéile Pádraig sona duit!|Happy St Patrick's Day to you!|"Sona" means happy. To a group, end with "daoibh".|féile|Lá Fhéile Pádraig sona=Happy Patrick's Day|Naomh Pádraig=St Patrick|Seamróg=Shamrock`.split("\n").map(l=>{const [k,...w]=l.split("|");return[k,w]}));
+// Per weekday, Sunday first: sky, sun, far hill, near hill, each light then dark
+const LAND=[["#FFE3A3,#2A2212","#F79A3E,#C97A2E","#D9A441,#5E4718","#6B4412,#3D270B"],["#BFE6FA,#0E2434","#FFD15C,#E8DFC0","#7CC49A,#1D5A48","#0D5A4A,#093A31"],["#FFD5C2,#30190F","#F4694A,#D3603F","#E39A86,#6A3428","#7A2F3A,#4A1B24"],["#D3F2D8,#12281A","#FFD15C,#E8DFC0","#86C98B,#2B5E38","#1E5A34,#123A21"],["#E6DAFB,#231A35","#FF9FB2,#D9869A","#B39AE0,#4C3B78","#4B357F,#2F2152"],["#FFD3E0,#321522","#FF8A5C,#D9774F","#E58FAE,#6B2F48","#7E2450,#4C1531"],["#C2F0EA,#0C2A28","#FFD15C,#E8DFC0","#6CBFC4,#1F5A66","#124E66,#0B3344"]];
+const $=i=>document.getElementById(i),DAY=864e5,FIRST=Date.UTC(2026,11,14)/DAY;
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY};
+let now=today(),day=now,open=false;
+const arrow=(w,h,tip,r,o)=>{const a=w-tip;return `M${o+r} ${o}H${o+a-r}Q${o+a} ${o} ${o+a+r*.6} ${o+r*.9}L${o+w-r*.4} ${o+h/2-r*.6}Q${o+w} ${o+h/2} ${o+w-r*.4} ${o+h/2+r*.6}L${o+a+r*.6} ${o+h-r*.9}Q${o+a} ${o+h} ${o+a-r} ${o+h}H${o+r}Q${o} ${o+h} ${o} ${o+h-r}V${o+r}Q${o} ${o} ${o+r} ${o}Z`};
+const draw=()=>document.querySelectorAll(".sign").forEach(s=>{const w=s.clientWidth,h=s.clientHeight,t=Math.min(h*.32,46);
+  s.firstElementChild.innerHTML=`<path fill="var(--sign)" d="${arrow(w,h,t,10,0)}"/><path fill="none" stroke="#fff" stroke-width="2" d="${arrow(w-12,h-12,t*.9,6,6)}"/>`});
+const show=()=>{
+  const d=new Date(day*DAY),m=d.getUTCMonth()+1,n=WORDS.length;
+  const w=SPECIAL[m+"-"+d.getUTCDate()]??WORDS[((day-FIRST)%n+n)%n];
+  ["sky","sun","far","near"].forEach((k,i)=>document.documentElement.style.setProperty("--"+k,`light-dark(${LAND[d.getUTCDay()][i]})`));
+  $("back").style.fill=m===12||m===1?"light-dark(#fff,#8FA6B2)":"url(#g)";
+  $("date").textContent=(day===now?"Today, ":"")+d.toLocaleDateString("en-IE",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"});
+  $("ga").textContent=w[0];$("en").textContent=w[1];$("ex").textContent=w[2];$("exen").textContent=w[3];$("note").textContent=w[4];
+  $("like").innerHTML=w.slice(6,9).map(p=>{const [g,e]=p.split("=");return `<div class="sign"><svg aria-hidden="true"></svg><div><b lang="ga">${g}</b><span class="en">${e}</span></div></div>`}).join("");
+  document.body.classList.toggle("shut",!open);
+  $("flip").textContent=open?"Hide":"Meaning";
+  $("next").disabled=day>=now;
+  draw();
+};
+$("flip").onclick=()=>{open=!open;show()};
+$("prev").onclick=()=>{day--;open=false;show()};
+$("next").onclick=()=>{if(day<now)day++;open=false;show()};
+// A page left open overnight moves on to the new day
+document.addEventListener("visibilitychange",()=>{const t=today();if(t!==now){if(day===now){day=t;open=false}now=t;show()}});
+const ro=new ResizeObserver(draw);ro.observe($("main"));
+show();
+}
+</script>
+</body>
+</html>
